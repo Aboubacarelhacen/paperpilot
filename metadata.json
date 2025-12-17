@@ -1,0 +1,9 @@
+{
+  "name": "PaperPilot AI Platform",
+  "description": "Professional academic writing environment with Word-fidelity editing and Gemini AI integration.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

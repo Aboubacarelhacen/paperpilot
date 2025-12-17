@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PaperPilot - AI-first Academic Writing Editor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-body: 'Manrope', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --page-width: 210mm;
+      --page-height: 297mm;
+      --page-margin: 25.4mm;
+    }
+    body {
+      font-family: var(--font-body);
+      background-color: #020412;
+      color: #fff;
+      overflow-x: hidden; /* Prevent horizontal scroll only */
+    }
+
+    /* 3D Spinner Animations */
+    @keyframes orbit {
+      from { transform: rotateY(0deg) rotateX(45deg); }
+      to { transform: rotateY(360deg) rotateX(45deg); }
+    }
+    @keyframes pulse-inner {
+      0%, 100% { transform: scale(1); opacity: 0.5; filter: blur(10px); }
+      50% { transform: scale(1.2); opacity: 1; filter: blur(20px); }
+    }
+    .spinner-3d-container {
+      perspective: 1000px;
+      width: 120px;
+      height: 120px;
+    }
+    .spinner-ring {
+      position: absolute;
+      inset: 0;
+      border: 2px solid rgba(99, 102, 241, 0.4);
+      border-radius: 50%;
+      animation: orbit 3s linear infinite;
+      transform-style: preserve-3d;
+    }
+    .spinner-ring:nth-child(2) { animation-duration: 2.5s; border-color: rgba(99, 102, 241, 0.7); border-width: 3px; }
+    .spinner-ring:nth-child(3) { animation-duration: 4s; border-color: rgba(165, 243, 252, 0.5); }
+
+    /* Scrollbar */
+    .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(155, 155, 155, 0.3); border-radius: 4px; }
+    .custom-scroll:hover::-webkit-scrollbar-thumb { background: rgba(155, 155, 155, 0.5); }
+
+    /* Workspace Styling */
+    .editor-workspace {
+      background-color: #f1f5f9;
+      width: 100%;
+      height: 100%;
+      padding: 60px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+    .dark .editor-workspace {
+      background-color: #0f172a;
+    }
+
+    /* THE PAPER ENGINE: Infinite A4 Pages */
+    .paper-editor {
+      width: var(--page-width);
+      min-height: var(--page-height);
+      padding: var(--page-margin);
+      outline: none;
+      font-family: 'Inter', 'Times New Roman', serif;
+      line-height: 1.6;
+      text-align: justify;
+      position: relative;
+      cursor: text;
+      background-color: #ffffff;
+      box-shadow: 0 4px 50px rgba(0, 0, 0, 0.1);
+      
+      /* A4 separators */
+      background-image: linear-gradient(to bottom, 
+        transparent calc(var(--page-height) - 1.5px), 
+        #e2e8f0 calc(var(--page-height) - 1.5px), 
+        #e2e8f0 var(--page-height), 
+        transparent var(--page-height)
+      );
+      background-size: 100% var(--page-height);
+      background-repeat: repeat-y;
+      background-attachment: local;
+      
+      display: block;
+      transition: box-shadow 0.3s ease;
+      flex-shrink: 0; /* Important: don't let flexbox squeeze the paper width */
+    }
+
+    .paper-editor:focus {
+      box-shadow: 0 4px 60px rgba(99, 102, 241, 0.15);
+    }
+
+    .paper-editor, .paper-editor * { 
+      color: #000000 !important; 
+    }
+    
+    .paper-editor h1 { font-size: 24pt; font-weight: 700; margin-bottom: 0.5em; text-align: center; }
+    .paper-editor h2 { font-size: 18pt; font-weight: 600; margin-top: 1.5em; margin-bottom: 0.5em; border-bottom: 1px solid #eee; }
+    .paper-editor h3 { font-size: 14pt; font-weight: 600; margin-top: 1em; }
+    .paper-editor p { margin-bottom: 1em; font-size: 11pt; }
+    .paper-editor ul { list-style-type: disc; margin-left: 20pt; margin-bottom: 1em; }
+    .paper-editor ol { list-style-type: decimal; margin-left: 20pt; margin-bottom: 1em; }
+
+    @media print {
+      @page { size: A4; margin: 0; }
+      body { background: white !important; overflow: visible !important; }
+      .dashboard-sidebar, .dashboard-header, .gemini-panel, .editor-toolbar, .editor-workspace-container, .magic-command-bar {
+        display: none !important;
+      }
+      .paper-editor { 
+        margin: 0 !important; 
+        box-shadow: none !important; 
+        width: 210mm !important; 
+        background-image: none !important; 
+        padding: 25.4mm !important;
+      }
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
+    
+    @keyframes aurora-move {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            indigo: { 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 900: '#312e81' },
+          }
+        }
+      }
+    };
+  </script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom": "https://esm.sh/react-dom@^19.2.3",
+    "react-dom/client": "https://esm.sh/react-dom@^19.2.3/client",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0",
+    "mammoth": "https://esm.sh/mammoth@^1.11.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="selection:bg-indigo-500/30">
+  <div id="root"></div>
+  <script type="module" src="index.tsx"></script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
